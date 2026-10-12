@@ -34,6 +34,8 @@ export class BearerConnectionProfile extends Schema.TaggedClass<BearerConnection
      * holds it for the signed-in account, so signing out or switching accounts removes it.
      */
     pairedOver: Schema.optionalKey(Schema.Literal("t3-connect")),
+    /** Tried in order when `httpBaseUrl` is unreachable, e.g. a VPN address behind a LAN one. */
+    fallbackHttpBaseUrls: Schema.optionalKey(Schema.Array(Schema.String)),
   },
 ) {}
 
