@@ -83,6 +83,8 @@ export interface DirectPairingInput {
 export interface BearerConnectionUpdateInput {
   readonly environmentId: EnvironmentId;
   readonly httpBaseUrl: string;
+  /** Omitted keeps the saved fallbacks; an empty list clears them. */
+  readonly fallbackHttpBaseUrls?: ReadonlyArray<string>;
 }
 
 export class ConnectionOnboarding extends Context.Service<
@@ -449,16 +451,22 @@ export const prepareBearerConnectionUpdate = Effect.fn(
 
   // The server names itself, so a new address keeps the saved name.
   const label = entry.target.label;
-  const httpBaseUrl = yield* Effect.try({
-    try: () => normalizeHttpBaseUrl(options.input.httpBaseUrl),
-    catch: (cause) =>
-      new ConnectionBlockedError({
-        reason: "configuration",
-        ...(cause instanceof Error
-          ? detailFromError(cause)
-          : translatableDetail(msg("The environment URL is invalid."))),
-      }),
-  });
+  const normalizeUrl = (rawValue: string) =>
+    Effect.try({
+      try: () => normalizeHttpBaseUrl(rawValue),
+      catch: (cause) =>
+        new ConnectionBlockedError({
+          reason: "configuration",
+          ...(cause instanceof Error
+            ? detailFromError(cause)
+            : translatableDetail(msg("The environment URL is invalid."))),
+        }),
+    });
+  const httpBaseUrl = yield* normalizeUrl(options.input.httpBaseUrl);
+  const fallbackHttpBaseUrls = yield* Effect.forEach(
+    options.input.fallbackHttpBaseUrls ?? entry.profile.value.fallbackHttpBaseUrls ?? [],
+    normalizeUrl,
+  );
   const connectionId = entry.target.connectionId;
   return new BearerConnectionRegistration({
     target: new BearerConnectionTarget({
@@ -475,6 +483,7 @@ export const prepareBearerConnectionUpdate = Effect.fn(
       ...(entry.profile.value.pairedOver === undefined
         ? {}
         : { pairedOver: entry.profile.value.pairedOver }),
+      ...(fallbackHttpBaseUrls.length > 0 ? { fallbackHttpBaseUrls } : {}),
     }),
     credential: credential.value,
   });

@@ -56,3 +56,20 @@ export const pairRouteDirectly = createRuntimeCommand(connectionAtomRuntime, {
       Effect.flatMap((onboarding) => onboarding.pairDirectly(input)),
     ),
 });
+
+export const updateBearerConnection = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:connection:update-bearer",
+  scheduler: onboardingScheduler,
+  concurrency: {
+    mode: "serial",
+    key: (input: { readonly environmentId: EnvironmentId }) => input.environmentId,
+  },
+  execute: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly httpBaseUrl: string;
+    readonly fallbackHttpBaseUrls: ReadonlyArray<string>;
+  }) =>
+    ConnectionOnboarding.ConnectionOnboarding.pipe(
+      Effect.flatMap((onboarding) => onboarding.updateBearer(input)),
+    ),
+});
