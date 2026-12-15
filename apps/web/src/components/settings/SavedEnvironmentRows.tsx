@@ -29,7 +29,7 @@ import {
   type ConnectionCatalogEntry,
 } from "@t3tools/client-runtime/connection";
 import * as Option from "effect/Option";
-import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
+import { mSource, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
 import {
   isAtomCommandInterrupted,
@@ -542,7 +542,9 @@ export function SavedBackendListRow({
             </MenuItem>
           ) : null}
           {editableProfile ? (
-            <MenuItem onClick={() => setEditingUrls(true)}>Edit URLs…</MenuItem>
+            <MenuItem onClick={() => setEditingUrls(true)}>
+              <T>Edit URLs…</T>
+            </MenuItem>
           ) : null}
           {errorTraceId ? (
             <MenuItem onClick={() => copyTraceId(errorTraceId)}>
@@ -626,6 +628,7 @@ function EditBackendUrlsDialog({
   readonly urls: ReadonlyArray<string>;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
   const updateBearerConnection = useAtomCommand(updateBearerConnectionAtom, {
     reportFailure: false,
   });
@@ -651,7 +654,7 @@ function EditBackendUrlsDialog({
       onClose();
     } else if (!isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : "Failed to save URLs.");
+      setError(failure instanceof Error ? failure.message : gt`Failed to save URLs.`);
     }
   };
 
@@ -659,10 +662,16 @@ function EditBackendUrlsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit {label} URLs</DialogTitle>
+          <DialogTitle>
+            <T>
+              Edit <Var>{label}</Var> URLs
+            </T>
+          </DialogTitle>
           <DialogDescription>
-            One URL per line. Each connection tries them from the top and uses the first that
-            answers, e.g. a LAN address first and a VPN address after it.
+            <T>
+              One URL per line. Each connection tries them from the top and uses the first that
+              answers, e.g. a LAN address first and a VPN address after it.
+            </T>
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -678,10 +687,10 @@ function EditBackendUrlsDialog({
         </DialogPanel>
         <DialogFooter variant="bare">
           <Button variant="outline" disabled={saving} onClick={onClose}>
-            Cancel
+            <T>Cancel</T>
           </Button>
           <Button disabled={saving || httpBaseUrl === undefined} onClick={() => void save()}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? <T>Saving…</T> : <T>Save</T>}
           </Button>
         </DialogFooter>
       </DialogPopup>
